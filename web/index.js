@@ -1,16 +1,27 @@
-const path = require("path");
-const express = require("express");
-const uuid = require("uuid");
-const Bull = require("bull");
+import path from "path";
+import { fileURLToPath } from "url";
+import express from "express";
+import { v4 as uuidv4 } from "uuid";
+import { Queue, Worker } from "bullmq";
 
-const emailQueue = new Bull("email");
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const connection = {
+  host: "localhost",
+  port: 6379,
+};
+
+const emailQueue = new Queue("email", { connection });
+
 const app = express();
 const port = 3000;
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.post("/api/v1/inviteUser", (req, res) => {
-  const spanId = uuid.v4(),
+  const spanId = uuidv4(),
     traceId = req.headers["trace-id"],
     parentId = req.headers["parent-id"];
 
@@ -21,9 +32,9 @@ app.post("/api/v1/inviteUser", (req, res) => {
     `spanId: ${spanId}]`
   );
 
-  emailQueue.add({
+  emailQueue.add("sendWelcomeEmail", {
     title: "Welcome to our product",
-    to: req.params.email,
+    to: req.body.email,
     meta: {
       traceId: traceId,
 
@@ -35,9 +46,14 @@ app.post("/api/v1/inviteUser", (req, res) => {
   res.status(200).send("ok");
 });
 
-// Background Task Worker
-emailQueue.process((job, done) => {
-  const spanId = uuid.v4();
+async function sendEmail(emailData) {
+  // Simulate async email sending
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  console.log(`Email sent: "${emailData.title}" to ${emailData.to}`);
+}
+
+const emailWorker = new Worker("email", async (job) => {
+  const spanId = uuidv4();
   const { traceId, parentId } = job.data.meta;
 
   console.log(
@@ -48,10 +64,8 @@ emailQueue.process((job, done) => {
   );
 
   // actually send the email
-  // ...
-
-  done();
-});
+  await sendEmail(job.data);
+}, { connection });
 
 app.listen(port, () => {
   console.log(`Example app listening at http://localhost:${port}`);

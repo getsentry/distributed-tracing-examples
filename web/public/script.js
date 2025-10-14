@@ -4,8 +4,9 @@ window.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (evt) => {
     evt.preventDefault();
 
-    const traceId = uuid.v4(),
-      spanId = uuid.v4();
+    const traceId = uuid.v4();
+    const spanId = uuid.v4();
+    const email = form.querySelector('input[name="email"]').value;
 
     console.log(
       "Initiate inviteUser POST request",
@@ -16,9 +17,11 @@ window.addEventListener("DOMContentLoaded", () => {
     fetch("/api/v1/inviteUser", {
       method: "POST",
       headers: {
+        "Content-Type": "application/json",
         "trace-id": traceId,
         "parent-id": spanId,
       },
+      body: JSON.stringify({ email }),
     })
       .then((data) => {
         console.log("Success!");
