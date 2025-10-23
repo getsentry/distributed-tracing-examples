@@ -4,11 +4,13 @@ This repository contains a code example from Sentry's Distributed Tracing 101 bl
 
 ## Full Stack Example
 
+You'll need to [install Redis](https://redis.io/docs/latest/operate/oss_and_stack/install/archive/install-redis/) and launch it.
+
 To start the example:
 
 ```
 npm install
-node web/index.js
+npm run start
 ```
 
 Browse to http://localhost:3000, then fill out and submit the form.
