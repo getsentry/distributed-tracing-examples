@@ -20,7 +20,7 @@ const port = 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-app.post("/api/v1/inviteUser", (req, res) => {
+app.post("/api/v1/inviteUser", async (req, res) => {
   const spanId = uuidv4(),
     traceId = req.headers["trace-id"],
     parentId = req.headers["parent-id"];
@@ -32,18 +32,23 @@ app.post("/api/v1/inviteUser", (req, res) => {
     `spanId: ${spanId}]`
   );
 
-  emailQueue.add("sendWelcomeEmail", {
-    title: "Welcome to our product",
-    to: req.body.email,
-    meta: {
-      traceId: traceId,
+  try {
+    await emailQueue.add("sendWelcomeEmail", {
+      title: "Welcome to our product",
+      to: req.body.email,
+      meta: {
+        traceId: traceId,
 
-      // the downstream span's parent_id is this span's span_id
-      parentId: spanId,
-    },
-  });
+        // the downstream span's parent_id is this span's span_id
+        parentId: spanId,
+      },
+    });
 
-  res.status(200).send("ok");
+    res.status(200).send("ok");
+  } catch (error) {
+    console.error("Failed to add job to email queue:", error);
+    res.status(500).send("Failed to queue email");
+  }
 });
 
 async function sendEmail(emailData) {

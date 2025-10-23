@@ -10,7 +10,7 @@ To start the example:
 
 ```
 npm install
-node web/index.js
+npm run start
 ```
 
 Browse to http://localhost:3000, then fill out and submit the form.
